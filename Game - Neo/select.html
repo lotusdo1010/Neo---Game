@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chọn dây · NEO</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
+    body {
+      color: #ffe4a3;
+      background:
+        linear-gradient(rgba(151,54,35,.87), rgba(111,36,27,.9)),
+        url("./tet-pattern.svg") repeat, #a94d36;
+    }
+    main {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 24px 16px;
+      overflow: hidden;
+    }
+    main::before, main::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      width: clamp(90px, 24vw, 320px);
+      aspect-ratio: 240 / 190;
+      background: url("./tet-corner.svg") center / contain no-repeat;
+      pointer-events: none;
+    }
+    main::before { left: 0; }
+    main::after { right: 0; transform: scaleX(-1); }
+    .card {
+      position: relative;
+      width: min(680px, 100%);
+      padding: clamp(22px, 5vw, 56px);
+      border: 2px solid #e8b45b;
+      border-radius: 24px;
+      background: linear-gradient(145deg, #7f231a, #9b3520);
+      box-shadow: 0 0 0 6px rgba(232,180,91,.18), 0 18px 48px rgba(50,15,8,.35);
+      text-align: center;
+    }
+    .label { font-weight: 800; letter-spacing: .18em; font-size: 13px; color: #ffd786; }
+    h1 { margin: 12px 0 8px; font-size: clamp(28px, 6vw, 48px); }
+    p { margin: 0 0 24px; color: #fff0cd; font-size: clamp(15px, 3vw, 19px); }
+    .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2vw, 16px); }
+    .choice {
+      display: block;
+      aspect-ratio: 1;
+      overflow: hidden;
+      border: 2px solid #f7d38a;
+      border-radius: clamp(10px, 2vw, 16px);
+      background: #f5eadc;
+      box-shadow: 0 4px 0 #632417;
+    }
+    .choice img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .choice:hover { box-shadow: 0 4px 0 #632417, 0 0 0 3px #e8b45b; }
+    .choice:focus-visible, .back:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    .back { display: inline-block; margin-top: 24px; color: #fff0cd; }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="card" aria-labelledby="title">
+      <span class="label">MỪNG XUÂN</span>
+      <h1 id="title">Chọn dây của bạn</h1>
+      <p>Chọn 1 brand bạn yêu thích để khám phá.</p>
+      <nav class="choices" aria-label="Chọn dây">
+        <a class="choice" href="./index.html?lane=1" aria-label="Chọn NEO"><img src="./assets/neo.jpg" alt="Logo NEO"></a>
+        <a class="choice" href="./index.html?lane=2" aria-label="Chọn Trạm Cà Cao"><img src="./assets/ca-cao.jpg" alt="Logo Trạm Cà Cao"></a>
+        <a class="choice" href="./index.html?lane=3" aria-label="Chọn Trạm Bánh Mì"><img src="./assets/banh-mi.jpg" alt="Logo Trạm Bánh Mì"></a>
+      </nav>
+      <a class="back" href="./index.html">Về trang chào</a>
+    </section>
+  </main>
+</body>
+</html>

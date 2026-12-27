@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 190">
+  <defs>
+    <g id="flower">
+      <g fill="#f8c45c" stroke="#e5a842" stroke-width="1">
+        <ellipse cy="-9" rx="5.8" ry="8.5"/>
+        <ellipse cy="-9" rx="5.8" ry="8.5" transform="rotate(72)"/>
+        <ellipse cy="-9" rx="5.8" ry="8.5" transform="rotate(144)"/>
+        <ellipse cy="-9" rx="5.8" ry="8.5" transform="rotate(216)"/>
+        <ellipse cy="-9" rx="5.8" ry="8.5" transform="rotate(288)"/>
+      </g>
+      <circle r="3.8" fill="#a44a30"/>
+      <circle r="1.7" fill="#ffe7a5"/>
+    </g>
+  </defs>
+  <g fill="none" stroke="#e6ad63" stroke-linecap="round">
+    <path d="M-8 180 Q55 150 98 93 Q129 51 187 23" stroke-width="5"/>
+    <path d="M48 143 Q41 104 16 77 M79 116 Q115 117 151 92 M107 81 Q99 47 78 30 M137 52 Q166 58 201 42" stroke-width="2.5"/>
+  </g>
+  <use href="#flower" transform="translate(20 79) scale(.85)"/>
+  <use href="#flower" transform="translate(49 123) scale(.8)"/>
+  <use href="#flower" transform="translate(79 31)"/>
+  <use href="#flower" transform="translate(104 82) scale(1.1)"/>
+  <use href="#flower" transform="translate(151 92) scale(.9)"/>
+  <use href="#flower" transform="translate(187 23) scale(1.05)"/>
+  <use href="#flower" transform="translate(202 42) scale(.65)"/>
+</svg>
