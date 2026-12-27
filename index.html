@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Điều khiển chú dê</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: #a94d36;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    }
+
+    .game-container {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 240px;
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      background:
+        linear-gradient(rgba(169, 77, 54, 0.84), rgba(135, 59, 43, 0.84)),
+        url("./tet-pattern.svg") repeat,
+        #a94d36;
+    }
+
+    .game-container::before,
+    .game-container::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      width: clamp(70px, 18vw, 240px);
+      aspect-ratio: 240 / 190;
+      background: url("./tet-corner.svg") center / contain no-repeat;
+      opacity: 0.65;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .game-container::before { left: 0; }
+    .game-container::after { right: 0; transform: scaleX(-1); }
+
+    .top-bar {
+      padding: clamp(6px, 2vh, 16px) clamp(8px, 3vw, 20px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .badge {
+      background: rgba(17, 17, 17, 0.85);
+      color: #fff;
+      font-size: clamp(11px, 2.8vw, 14px);
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+
+    .reset-btn {
+      flex-shrink: 0;
+      background: #111;
+      color: #fff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: clamp(11px, 2.8vw, 14px);
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .reset-btn:hover { background: #2b2b2b; }
+    .reset-btn:active { transform: scale(0.96); }
+
+    .banner {
+      justify-self: center;
+      max-width: calc(100% - 16px);
+      background: #0d0d0d;
+      color: #ffffff;
+      padding: 6px 16px;
+      border-radius: 14px;
+      font-size: clamp(14px, 3vw, 28px);
+      font-weight: 800;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    svg#board {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      display: block;
+    }
+
+    .lane-picker {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .lane-picker button {
+      border: 2px solid #141824;
+      border-radius: 8px;
+      background: #fff3d6;
+      padding: 5px 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .game-container.playing .lane-picker { display: none; }
+
+    .direction-pad {
+      justify-self: end;
+      margin-right: max(16px, env(safe-area-inset-right));
+      display: grid;
+      grid-template-columns: repeat(3, clamp(46px, 9vh, 64px));
+      grid-template-rows: repeat(2, clamp(42px, 7vh, 54px));
+      gap: 6px;
+      padding: 4px 0 max(10px, env(safe-area-inset-bottom));
+      touch-action: none;
+    }
+
+    .direction-btn {
+      border: 2px solid #141824;
+      border-radius: 12px;
+      background: #fff3d6;
+      color: #141824;
+      font-size: clamp(22px, 4.5vh, 30px);
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #141824;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .direction-btn[data-dir="up"] { grid-area: 1 / 2; }
+    .direction-btn[data-dir="left"] { grid-area: 2 / 1; }
+    .direction-btn[data-dir="down"] { grid-area: 2 / 2; }
+    .direction-btn[data-dir="right"] { grid-area: 2 / 3; }
+    .direction-btn:active, .direction-btn.active {
+      background: #ffcf75;
+      box-shadow: 0 1px 0 #141824;
+      transform: translateY(2px);
+    }
+
+    @media (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
+      .game-container {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        grid-template-rows: auto auto minmax(0, 1fr) 50%;
+      }
+
+      .top-bar {
+        padding: 5px 8px;
+      }
+
+      .banner {
+        padding: 4px 10px;
+        font-size: clamp(14px, 4vw, 20px);
+      }
+
+      .lane-picker {
+        margin-top: 3px;
+      }
+
+      .lane-picker button {
+        padding: 3px 8px;
+      }
+
+      .direction-pad {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        justify-content: center;
+        align-content: center;
+        grid-template-columns: repeat(3, clamp(44px, 15vw, 72px));
+        grid-template-rows: repeat(2, clamp(38px, 8dvh, 64px));
+        gap: 8px;
+        padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+        background: transparent;
+        border: 0;
+      }
+
+      .direction-btn {
+        font-size: clamp(22px, 6vw, 32px);
+      }
+    }
+
+    .result-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 20, 32, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      padding: 20px;
+    }
+
+    @media (max-height: 450px) {
+      .result-modal { padding: 8px; }
+      .result-card { padding: 12px; }
+      .result-emoji { font-size: 36px; }
+    }
+
+    .result-modal.show {
+      display: flex;
+    }
+
+    .result-card {
+      background: #fff;
+      color: #141824;
+      width: min(400px, 100%);
+      max-height: 100%;
+      overflow: auto;
+      border-radius: 24px;
+      padding: 28px 24px;
+      text-align: center;
+      border: 4px solid #141824;
+      box-shadow: 0 12px 0 #141824;
+    }
+
+    .result-emoji {
+      font-size: 64px;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    .result-title {
+      font-size: 22px;
+      font-weight: 900;
+      margin: 0 0 6px;
+    }
+
+    .result-desc {
+      font-size: 14px;
+      color: #4b5563;
+      margin: 0 0 18px;
+    }
+
+    .result-card.gift-result {
+      background: linear-gradient(155deg, #fff3d5, #f5d89d);
+      color: #742c20;
+      border-color: #a65b27;
+      box-shadow: 0 8px 0 #71371f;
+    }
+
+    .gift-box-btn {
+      display: block;
+      width: min(210px, 80%);
+      margin: 4px auto 12px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .gift-box-btn svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .gift-box-btn:focus-visible { outline: 3px solid #a94d36; outline-offset: 4px; border-radius: 14px; }
+    .gift-lid { transform-origin: 100px 58px; transition: transform .55s ease; }
+    .gift-glow { opacity: 0; transition: opacity .55s ease; }
+    .gift-box-btn.gift-open .gift-lid { transform: translate(-10px, -26px) rotate(-12deg); }
+    .gift-box-btn.gift-open .gift-glow { opacity: 1; }
+
+    .gift-code {
+      margin: 12px auto 18px;
+      padding: 10px 8px;
+      border: 2px dashed #b26c2a;
+      border-radius: 10px;
+      background: #fff6df;
+      color: #762b1c;
+      font: 800 clamp(14px, 4vw, 20px) ui-monospace, monospace;
+      white-space: nowrap;
+      user-select: text;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gift-lid, .gift-glow { transition: none; }
+    }
+
+    .play-again-btn {
+      background: #e63946;
+      color: #fff;
+      border: 3px solid #141824;
+      box-shadow: 0 4px 0 #141824;
+      padding: 10px 22px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .play-again-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #141824;
+    }
+
+    [hidden] { display: none !important; }
+
+    .welcome {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow: hidden;
+      padding: clamp(16px, 4vw, 48px);
+      background:
+        linear-gradient(rgba(151, 54, 35, .87), rgba(111, 36, 27, .9)),
+        url("./tet-pattern.svg") repeat,
+        #a94d36;
+      color: #ffe4a3;
+    }
+
+    .welcome::before,
+    .welcome::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      width: clamp(110px, 27vw, 380px);
+      aspect-ratio: 240 / 190;
+      background: url("./tet-corner.svg") center / contain no-repeat;
+      pointer-events: none;
+    }
+
+    .welcome::before { left: 0; }
+    .welcome::after { right: 0; transform: scaleX(-1); }
+
+    .welcome-lanterns {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: clamp(100px, 23vh, 220px);
+      pointer-events: none;
+    }
+
+    .welcome-card {
+      position: relative;
+      width: min(720px, 100%);
+      padding: clamp(30px, 7vh, 80px) clamp(16px, 5vw, 64px);
+      border: 2px solid #e8b45b;
+      border-radius: 24px;
+      background: linear-gradient(145deg, rgba(127, 35, 26, .95), rgba(155, 53, 32, .95));
+      box-shadow: 0 0 0 6px rgba(232, 180, 91, .18), 0 18px 48px rgba(50, 15, 8, .35);
+      text-align: center;
+    }
+
+    .welcome-label {
+      display: inline-block;
+      color: #ffd786;
+      font-size: clamp(12px, 2vw, 16px);
+      font-weight: 800;
+      letter-spacing: .2em;
+      margin-bottom: 12px;
+    }
+
+    .welcome h1 {
+      margin: 0;
+      color: #ffe4a3;
+      font-size: clamp(30px, 7vw, 76px);
+      line-height: 1.15;
+      text-shadow: 0 3px 0 #83351c, 0 0 22px rgba(255, 188, 74, .25);
+    }
+
+    .welcome p {
+      margin: 14px 0 24px;
+      color: #fff0cd;
+      font-size: clamp(14px, 2.4vw, 20px);
+    }
+
+    .start-btn {
+      min-width: 150px;
+      padding: 12px 28px;
+      border: 2px solid #ffe4a3;
+      border-radius: 999px;
+      background: #f5bc52;
+      color: #682619;
+      font: inherit;
+      font-size: clamp(17px, 2.5vw, 22px);
+      font-weight: 900;
+      box-shadow: 0 4px 0 #a26425;
+      cursor: pointer;
+    }
+
+    .start-btn:hover { background: #ffd477; }
+    .start-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a26425; }
+    .start-btn:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+
+    @media (max-height: 480px) {
+      .welcome-card { padding: 16px; }
+      .welcome p { margin: 6px 0 12px; }
+      .welcome-lanterns { height: 75px; }
+    }
+  </style>
+</head>
+<body>
+  <section class="welcome" id="welcome" aria-labelledby="welcomeTitle">
+    <svg class="welcome-lanterns" viewBox="0 0 1000 190" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <g id="lantern">
+          <path d="M0 -60 V0" stroke="#e7b45d" stroke-width="2"/>
+          <rect x="-13" y="0" width="26" height="7" rx="2" fill="#f1bd60"/>
+          <ellipse cx="0" cy="30" rx="29" ry="24" fill="#e84b32" stroke="#f5b85b" stroke-width="2"/>
+          <g fill="none" stroke="#ff9a56" stroke-width="1.5">
+            <ellipse cx="0" cy="30" rx="15" ry="23"/>
+            <path d="M0 7 V53"/>
+          </g>
+          <rect x="-13" y="53" width="26" height="6" rx="2" fill="#f1bd60"/>
+          <path d="M0 59 V70 M-6 70 V86 M0 70 V90 M6 70 V86" stroke="#f1bd60" stroke-width="2.5"/>
+        </g>
+      </defs>
+      <use href="#lantern" transform="translate(85 32) scale(1.2)"/>
+      <use href="#lantern" transform="translate(160 5) scale(.8)"/>
+      <use href="#lantern" transform="translate(915 32) scale(1.2)"/>
+      <use href="#lantern" transform="translate(840 5) scale(.8)"/>
+    </svg>
+    <div class="welcome-card">
+      <span class="welcome-label">MỪNG XUÂN</span>
+      <h1 id="welcomeTitle">NEO, xin chào !</h1>
+      <p>Chào mừng bạn đến với trò chơi ngày Tết</p>
+      <button type="button" class="start-btn" id="startBtn">Bắt đầu</button>
+    </div>
+  </section>
+  <div class="game-container" hidden>
+    <div class="top-bar">
+      <span class="badge" id="statusBadge">Dùng các nút mũi tên để đưa dê lên đỉnh!</span>
+      <button class="reset-btn" id="newRoundBtn">Màn mới</button>
+    </div>
+
+    <div class="banner">
+      <div id="gamePrompt">Chọn dây để bắt đầu</div>
+
+    </div>
+
+    <svg id="board" viewBox="0 1900 1320 700" preserveAspectRatio="xMidYMid meet" aria-label="Bảng điều khiển chú dê">
+      <defs>
+        <!-- Sọc chéo xanh nhẹ. -->
+        <pattern id="pat-neo" width="64" height="64" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+          <rect width="64" height="64" fill="#66a64b"/>
+          <rect width="14" height="64" fill="#7ab85c"/>
+        </pattern>
+        <!-- Chấm bi thưa trên nền nâu. -->
+        <pattern id="pat-cacao" width="76" height="76" patternUnits="userSpaceOnUse">
+          <rect width="76" height="76" fill="#80583e"/>
+          <circle cx="19" cy="19" r="7" fill="#c9a77e"/>
+          <circle cx="57" cy="57" r="7" fill="#c9a77e"/>
+        </pattern>
+        <!-- Dải cam vàng nhẹ. -->
+        <pattern id="pat-banhmi" width="72" height="80" patternUnits="userSpaceOnUse">
+          <rect width="72" height="80" fill="#e6a14b"/>
+          <rect y="8" width="72" height="15" fill="#f1bc70"/>
+          <circle cx="36" cy="52" r="5" fill="#f5ca87"/>
+        </pattern>
+        <g id="endpoint-gift">
+          <ellipse cx="70" cy="122" rx="54" ry="5" fill="#5c2418" opacity=".25"/>
+          <rect x="15" y="51" width="110" height="66" rx="8" fill="#ba3529" stroke="#79251c" stroke-width="3"/>
+          <path d="M18 104 H122 M18 111 H122" stroke="#e7a43c" stroke-width="2"/>
+          <rect x="60" y="52" width="20" height="63" fill="#efb43e"/>
+          <rect x="9" y="39" width="122" height="21" rx="5" fill="#d74b31" stroke="#79251c" stroke-width="3"/>
+          <path d="M12 53 H128" stroke="#f6c65d" stroke-width="3"/>
+          <rect x="60" y="40" width="20" height="18" fill="#efb43e"/>
+          <path d="M70 38 C40 40 35 17 47 16 C58 15 66 29 70 38
+                   C74 29 82 15 93 16 C105 17 100 40 70 38Z"
+                fill="#f3bc49" stroke="#98541e" stroke-width="2.5"/>
+          <circle cx="70" cy="37" r="6" fill="#ffda78" stroke="#98541e" stroke-width="2"/>
+        </g>
+      </defs>
+
+      <g id="pathsLayer"></g>
+      <g id="endsLayer"></g>
+      <g id="runnerLayer"></g>
+    </svg>
+
+    <div class="direction-pad" role="group" aria-label="Điều khiển hướng">
+      <button type="button" class="direction-btn" data-dir="up" aria-label="Lên">↑</button>
+      <button type="button" class="direction-btn" data-dir="left" aria-label="Trái">←</button>
+      <button type="button" class="direction-btn" data-dir="down" aria-label="Xuống">↓</button>
+      <button type="button" class="direction-btn" data-dir="right" aria-label="Phải">→</button>
+    </div>
+
+    <div class="result-modal" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+      <div class="result-card">
+        <div class="result-emoji" id="resultEmoji">🍬</div>
+        <h2 class="result-title" id="resultTitle">Kết quả!</h2>
+        <p class="result-desc" id="resultDesc">Mô tả kết quả</p>
+        <button type="button" class="gift-box-btn" id="giftBoxBtn" aria-label="Mở hộp quà Tết" hidden>
+          <svg viewBox="0 0 200 156" aria-hidden="true">
+            <g class="gift-glow" fill="#f6bd46">
+              <path d="M100 70 L68 13 L94 43 L100 4 L108 43 L139 12 Z"/>
+              <path d="M47 47 l3 -8 3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 Z"/>
+              <path d="M149 37 l3 -8 3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 Z"/>
+            </g>
+            <ellipse cx="100" cy="144" rx="68" ry="8" fill="#a65b27" opacity=".22"/>
+            <rect x="42" y="64" width="116" height="72" rx="8" fill="#b42e25" stroke="#82271c" stroke-width="3"/>
+            <path d="M44 120 H156 M44 128 H156" stroke="#e99c36" stroke-width="2"/>
+            <rect x="90" y="65" width="20" height="70" fill="#efb43e"/>
+            <circle cx="100" cy="97" r="19" fill="#f5c65b" stroke="#a45a22" stroke-width="2"/>
+            <text x="100" y="102" text-anchor="middle" font-size="14" font-weight="900" fill="#87281d">TẾT</text>
+            <g class="gift-lid">
+              <rect x="34" y="51" width="132" height="20" rx="5" fill="#d7462d" stroke="#82271c" stroke-width="3"/>
+              <path d="M36 63 H164" stroke="#f5be4d" stroke-width="3"/>
+              <rect x="90" y="51" width="20" height="20" fill="#efb43e"/>
+              <path d="M100 50 C65 53 61 29 74 30 C85 30 94 42 100 50
+                       C106 42 115 30 126 30 C139 29 135 53 100 50Z"
+                    fill="#efb43e" stroke="#a45a22" stroke-width="2"/>
+              <circle cx="100" cy="48" r="6" fill="#ffd775" stroke="#a45a22" stroke-width="2"/>
+            </g>
+          </svg>
+        </button>
+        <p class="gift-code" id="giftCode" aria-live="polite" hidden></p>
+        <button class="play-again-btn" id="playAgainBtn">Chơi lại màn này</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const board = document.getElementById("board");
+    const pathsLayer = document.getElementById("pathsLayer");
+    const endsLayer = document.getElementById("endsLayer");
+    const runnerLayer = document.getElementById("runnerLayer");
+    const statusBadge = document.getElementById("statusBadge");
+    const resultModal = document.getElementById("resultModal");
+    const game = document.querySelector(".game-container");
+    const directionBtns = [...document.querySelectorAll(".direction-btn")];
+    const ns = "http://www.w3.org/2000/svg";
+    const world = { width: 1320, height: 2700, startY: 2590, endY: 260 };
+    const ribbonHalf = 76;
+    const radius = 28;
+    const lanes = [
+      { x: 160, fill: "url(#pat-neo)", edge: "#29651d" },
+      { x: 660, fill: "url(#pat-cacao)", edge: "#432719" },
+      { x: 1160, fill: "url(#pat-banhmi)", edge: "#a64b17" }
+    ];
+    // Mỗi phần quà giữ biểu tượng và mã của nó khi được xáo trộn.
+    const gifts = [
+      { emoji: "🎁", code: "NEO-TET-01" },
+      { emoji: "🎁", code: "CACAOTET-01" },
+      { emoji: "🎁", code: "BANHMITET-01" }
+    ];
+    const giftBoxBtn = document.getElementById("giftBoxBtn");
+    const giftCode = document.getElementById("giftCode");
+    const keyDirections = {
+      ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+      w: "up", s: "down", a: "left", d: "right"
+    };
+    const keys = new Set();
+    const pointers = new Map();
+    let paths = [];
+    let player = null;
+    let marker = null;
+    let goatFacing = null;
+    let goatSprite = null;
+    let goatFrame = 0;
+    const goatFrames = Array.from({ length: 8 }, (_, i) => `./assets/goat-chibi/run-${i}.svg`);
+    const preloadedGoatFrames = goatFrames.map(src => {
+      const image = new Image();
+      image.src = src;
+      return image;
+    });
+    let selected = -1;
+    let state = "ready";
+    let lastTime = null;
+    let lastWon = false;
+
+    function svgElement(tag, attrs) {
+      const el = document.createElementNS(ns, tag);
+      Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
+      return el;
+    }
+
+    function updateCamera() {
+      const bounds = board.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return;
+      const aspect = bounds.width / bounds.height;
+      const width = Math.max(world.width, aspect * 700);
+      const height = width / aspect;
+      const y = player ? player.y : world.startY;
+      const top = height >= world.height
+        ? (world.height - height) / 2
+        : Math.max(0, Math.min(world.height - height, y - height * 0.7));
+      board.setAttribute("viewBox", `${(world.width - width) / 2} ${top} ${width} ${height}`);
+    }
+
+    function randomBetween(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    function makePath(startX, endX) {
+      const points = [{ x: startX, y: world.startY }];
+      const segments = 12;
+      let x = startX;
+      let y = world.startY;
+      for (let i = 1; i <= segments; i++) {
+        const nextY = world.startY + (world.endY - world.startY) * i / segments;
+        const nextX = i === segments ? endX
+          : Math.max(ribbonHalf + 12, Math.min(world.width - ribbonHalf - 12, x + randomBetween(-210, 210)));
+        const midY = (y + nextY) / 2;
+        const c1 = x;
+        const c2 = nextX;
+        // Sample the same curved centerline used for collision detection.
+        for (let j = 1; j <= 20; j++) {
+          const t = j / 20, u = 1 - t;
+          points.push({
+            x: u*u*u*x + 3*u*u*t*c1 + 3*u*t*t*c2 + t*t*t*nextX,
+            y: u*u*u*y + 3*u*u*t*midY + 3*u*t*t*midY + t*t*t*nextY
+          });
+        }
+        x = nextX;
+        y = nextY;
+      }
+      return points;
+    }
+
+    function curveData(points) {
+      let d = `M ${points[0].x} ${points[0].y}`;
+      for (let i = 0; i < points.length - 1; i++) {
+        const a = points[Math.max(0, i - 1)];
+        const b = points[i];
+        const c = points[i + 1];
+        const e = points[Math.min(points.length - 1, i + 2)];
+        d += ` C ${b.x + (c.x - a.x) / 6} ${b.y + (c.y - a.y) / 6},`;
+        d += ` ${c.x - (e.x - b.x) / 6} ${c.y - (e.y - b.y) / 6}, ${c.x} ${c.y}`;
+      }
+      return d;
+    }
+
+    function paintRibbon(points, lane) {
+      const d = curveData(points);
+      for (const inner of [false, true]) {
+        pathsLayer.appendChild(svgElement("path", {
+          d, fill: "none", stroke: inner ? lane.fill : lane.edge,
+          "stroke-width": inner ? ribbonHalf * 2 - 16 : ribbonHalf * 2,
+          "stroke-linejoin": "round", "stroke-linecap": "round"
+        }));
+      }
+
+    }
+
+    function shuffled(items) {
+      const copy = [...items];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function drawBoard() {
+      pathsLayer.replaceChildren();
+      endsLayer.replaceChildren();
+      runnerLayer.replaceChildren();
+      const targets = shuffled(lanes.map(lane => lane.x));
+      const shuffledGifts = shuffled(gifts);
+      const giftsByPosition = new Map(
+        lanes.map(lane => lane.x).map((x, i) => [x, shuffledGifts[i]])
+      );
+      paths = lanes.map((lane, index) => {
+        const points = makePath(lane.x, targets[index]);
+        const end = points[points.length - 1];
+        const gift = giftsByPosition.get(targets[index]);
+        const box = svgElement("use", {
+          href: "#endpoint-gift",
+          transform: `translate(${end.x - 70} ${end.y - 225})`,
+          "pointer-events": "none"
+        });
+        endsLayer.appendChild(box);
+        return { points, end, gift };
+      });
+      paths.forEach((path, i) => paintRibbon(path.points, lanes[i]));
+
+
+    }
+
+    function clearControls() {
+      keys.clear();
+      pointers.clear();
+      directionBtns.forEach(btn => btn.classList.remove("active"));
+    }
+
+    function reset() {
+      state = "ready";
+      selected = -1;
+      player = null;
+      marker = null;
+      lastTime = null;
+      clearControls();
+      game.classList.remove("playing");
+      resultModal.classList.remove("show");
+      document.getElementById("gamePrompt").textContent = "Chọn dây để bắt đầu";
+      statusBadge.textContent = "Giữ các nút mũi tên để đưa dê lên đỉnh!";
+      drawBoard();
+      updateCamera();
+    }
+
+    function start(index) {
+      if (state !== "ready") return;
+      selected = index;
+      const p = paths[index].points[0];
+      player = { x: p.x, y: p.y };
+      marker = svgElement("g", {});
+      goatFacing = svgElement("g", {});
+      goatFrame = 0;
+      goatSprite = svgElement("image", {
+        href: goatFrames[0], x: -62, y: -41.25, width: 110, height: 82.5,
+        "pointer-events": "none"
+      });
+      goatFacing.appendChild(goatSprite);
+      marker.appendChild(goatFacing);
+      runnerLayer.appendChild(marker);
+      state = "playing";
+      game.classList.add("playing");
+      document.getElementById("gamePrompt").textContent = "Điều khiển dê trên dây";
+      statusBadge.textContent = "Chỉ đi trên dây đã chọn. Đổi dây sẽ thua!";
+      lastTime = null;
+      drawPlayer();
+    }
+
+    function drawPlayer() {
+      marker.setAttribute("transform", `translate(${player.x} ${player.y})`);
+      updateCamera();
+    }
+
+    function onRibbon(p) {
+      if (selected < 0 || !paths[selected]) return false;
+      const points = paths[selected].points;
+      const margin = ribbonHalf - radius - 2;
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i];
+        if (p.y < Math.min(a.y, b.y) - margin || p.y > Math.max(a.y, b.y) + margin) continue;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const t = Math.max(0, Math.min(1,
+          ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+        if (Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy) <= margin) return true;
+      }
+      return false;
+    }
+
+    function finish(won) {
+      lastWon = won;
+      state = "finished";
+      clearControls();
+      document.getElementById("resultEmoji").textContent = "💥";
+      document.getElementById("resultEmoji").hidden = won;
+      document.querySelector(".result-card").classList.toggle("gift-result", won);
+      giftBoxBtn.hidden = !won;
+      giftBoxBtn.classList.remove("gift-open");
+      giftBoxBtn.disabled = false;
+      giftCode.hidden = true;
+      giftCode.textContent = "";
+      document.getElementById("resultTitle").textContent = won ? "Hộp quà Tết" : "Bạn đã thua!";
+      document.getElementById("resultDesc").textContent = won
+        ? "Chúc mừng! Nhấn vào hộp quà để mở lì xì." : "Dê đã lệch khỏi dây. Hãy chơi lại từ đầu.";
+      document.getElementById("playAgainBtn").textContent = won ? "Chọn brand khác" : "Chơi lại màn";
+      resultModal.classList.add("show");
+      (won ? giftBoxBtn : document.getElementById("playAgainBtn")).focus();
+    }
+
+    giftBoxBtn.addEventListener("click", () => {
+      if (giftBoxBtn.disabled || selected < 0) return;
+      giftBoxBtn.disabled = true;
+      giftBoxBtn.classList.add("gift-open");
+      const reveal = () => {
+        giftCode.textContent = paths[selected].gift.code;
+        giftCode.hidden = false;
+        document.getElementById("resultDesc").textContent = "Mã quà Tết của bạn";
+      };
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reducedMotion) reveal();
+      else window.setTimeout(reveal, 550);
+    });
+
+    function move(dx, dy) {
+      if (state !== "playing") return;
+      if (goatFacing && (dx || dy)) {
+        const facing = dx < 0 ? -1 : dx > 0 ? 1 : Number(goatFacing.dataset.facing || 1);
+        goatFacing.dataset.facing = facing;
+        const tilt = dy < 0 ? -12 : dy > 0 ? 12 : 0;
+        goatFacing.setAttribute("transform", `rotate(${tilt * facing}) scale(${facing} 1)`);
+      }
+      const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 4));
+      for (let i = 0; i < steps; i++) {
+        player.x += dx / steps;
+        player.y += dy / steps;
+        if (!onRibbon(player)) {
+          drawPlayer();
+          finish(false);
+          return;
+        }
+        const goal = paths[selected].end;
+        if (Math.hypot(player.x - goal.x, player.y - goal.y) <= radius + 6) {
+          drawPlayer();
+          finish(true);
+          return;
+        }
+      }
+      drawPlayer();
+    }
+
+    function tick(time) {
+      const dt = lastTime === null ? 0 : Math.min((time - lastTime) / 1000, 0.05);
+      lastTime = time;
+      if (state === "playing") {
+        const dirs = new Set([...keys, ...pointers.values()]);
+        const dx = Number(dirs.has("right")) - Number(dirs.has("left"));
+        const dy = Number(dirs.has("down")) - Number(dirs.has("up"));
+        const length = Math.hypot(dx, dy);
+        const frame = length ? Math.floor(time / 75) % goatFrames.length : 0;
+        if (goatSprite && frame !== goatFrame) {
+          goatFrame = frame;
+          goatSprite.setAttribute("href", goatFrames[frame]);
+        }
+        if (length) move(dx / length * 220 * dt, dy / length * 220 * dt);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    directionBtns.forEach(btn => {
+      btn.addEventListener("pointerdown", event => {
+        if (state !== "playing" || (event.pointerType === "mouse" && event.button !== 0)) return;
+        event.preventDefault();
+        pointers.set(event.pointerId, btn.dataset.dir);
+        btn.setPointerCapture(event.pointerId);
+        btn.classList.add("active");
+      });
+      const release = event => {
+        pointers.delete(event.pointerId);
+        if (![...pointers.values()].includes(btn.dataset.dir)) btn.classList.remove("active");
+      };
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointercancel", release);
+      btn.addEventListener("lostpointercapture", release);
+      btn.addEventListener("click", event => {
+        if (event.detail !== 0 || state !== "playing") return;
+        const dir = btn.dataset.dir;
+        move(dir === "left" ? -12 : dir === "right" ? 12 : 0,
+          dir === "up" ? -12 : dir === "down" ? 12 : 0);
+      });
+    });
+    function directionFor(event) {
+      return keyDirections[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+    }
+    window.addEventListener("keydown", event => {
+      const dir = directionFor(event);
+      if (!dir || state !== "playing") return;
+      event.preventDefault();
+      keys.add(dir);
+    });
+    window.addEventListener("keyup", event => {
+      const dir = directionFor(event);
+      if (dir) keys.delete(dir);
+    });
+    window.addEventListener("blur", clearControls);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) clearControls();
+      lastTime = null;
+    });
+    function returnToSelection() {
+      window.location.href = "./select.html";
+    }
+    document.getElementById("newRoundBtn").addEventListener("click", () => {
+      window.location.href = "./index.html";
+    });
+    document.getElementById("playAgainBtn").addEventListener("click", () => {
+      if (lastWon) {
+        returnToSelection();
+        return;
+      }
+      const laneToReplay = selected;
+      reset();
+      start(laneToReplay);
+    });
+    window.addEventListener("resize", updateCamera);
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(updateCamera).observe(board);
+    document.getElementById("startBtn").addEventListener("click", returnToSelection);
+
+    const chosenLane = new URLSearchParams(window.location.search).get("lane");
+    if (["1", "2", "3"].includes(chosenLane)) {
+      document.getElementById("welcome").hidden = true;
+      game.hidden = false;
+      reset();
+      start(Number(chosenLane) - 1);
+      requestAnimationFrame(updateCamera);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
